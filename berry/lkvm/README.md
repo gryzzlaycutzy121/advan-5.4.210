@@ -50,3 +50,11 @@ Di HP sungguhan ini berarti setiap proses ber-signal handler (init, ueventd,
 zygote) crash. Perbaikan: header generated tidak lagi di-track, `FORCE`
 dikembalikan, fallback hardcode diganti `#error`, dan CI menggagalkan build
 bila offset header != `nm vdso.so.dbg`.
+
+## Hasil uji ulang
+
+| build CI | hasil lkvm |
+|---|---|
+| `2cc1446d3` | boot OK, 3 modul OK; init busybox SIGSEGV (bug vDSO di atas) |
+| `d676385e2` | CI: `VDSO_sigtramp nm=0x694 header=0x694`. Boot OK, init busybox jalan normal (tanpa SIGSEGV), `berryfetcher_kernel`, `berry_trig_all`, `berry_m_virtkrn_obs`, `berry_lkvm` insmod/rmmod rc=0 (`berry_lkvm`: run_probe=ok vm_probe=ok). `berry_symdump` insmod rc=38 (ENOSYS) |
+| `c276d5c04` | perbaikan resolver kprobe (`bf_kln` diambil dari `kln_kp.addr` setelah register; dulu hanya di pre_handler yang tak pernah terpanggil -> selalu NULL). CI sukses; **belum diuji di lkvm** (tablet terputus) |
