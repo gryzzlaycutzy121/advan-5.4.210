@@ -40,7 +40,7 @@ jobs:
       - name: Fix exec bit on kernel scripts
         run: |
           cd "$GITHUB_WORKSPACE"
-          grep -rlI '^#!' scripts | xargs -r chmod +x
+          grep -rlI '^#!' scripts arch/arm64 | xargs -r chmod +x
           chmod +x scripts/config scripts/mkcompile_h 2>/dev/null || true
 
       - name: Apply sig-off config
