@@ -194,9 +194,12 @@ static int __init bfkrt_init(void)
 	u64 *rb;
 
 	ret = register_kprobe(&kln_kp);
-	if (ret == 0)
+	if (ret == 0) {
+		/* p->addr terisi saat register sukses; pre_handler tidak pernah
+		 * terpanggil di antara register/unregister, jadi ambil di sini. */
+		bf_kln = (unsigned long (*)(const char *))kln_kp.addr;
 		unregister_kprobe(&kln_kp);
-	else
+	} else {
 		pr_info("symdump: kallsyms_lookup_name tidak terjangkau (%d)\n", ret);
 	if (!bf_kln)
 		return -ENOSYS;
