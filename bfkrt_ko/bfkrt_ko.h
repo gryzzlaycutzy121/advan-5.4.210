@@ -52,6 +52,14 @@ static inline const char *bfkrt_task_name(struct task_struct *t)
  * kendalikan. Tidak dipakai -fsanitize=cfi-icall (butuh -flto + clang KCFI
  * yang tidak ada di Ubuntu clang-12).
  */
+/*
+ * PERBAIKAN 2026-12-02 (terukur di device): guard di bawah dulu
+ * "#if !defined(CONFIG_CFI_CLANG)" — tree lokal 5.4.210 (yang dipakai build)
+ * MENDEFINISIKAN CONFIG_CFI_CLANG, jadi stub TIDAK pernah keluar dan modul
+ * berry insmod -> "CFI failure (target: init_module+0x0)". Modul modul battery_bypass
+ * membuktikan: stub TANPA export cukup membuat init jalan. Guard dibuang ->
+ * semua modul berry yang include header ini otomatis kebagian stub.
+ */
 bool __cfi_check(uint64_t id, void *ptr, void *diag)
 {
 	(void)id; (void)ptr; (void)diag;

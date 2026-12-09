@@ -16,12 +16,14 @@
 
 #include <generated/vdso-offsets.h>
 /*
- * Fallback: header generated bisa gagal menghasilkan vdso_offset_sigtramp
- * (mis. saat build me-regenerate vdso-offsets.h tanpa symbol VDSO_sigtramp).
- * Offset 0x5ec = layout vDSO kernel 5.4.210 T618 (sudah diverifikasi).
+ * vdso_offset_sigtramp WAJIB berasal dari vDSO yang dibangun bersama Image ini
+ * (include/generated/vdso-offsets.h, hasil nm vdso.so.dbg). Jangan hardcode:
+ * offset 0x5ec dari layout vDSO stok mendarat di tengah __kernel_gettimeofday
+ * pada vDSO clang-12 kita (sigreturn asli = 0x694) -> setiap proses yang
+ * kembali dari signal handler kena SIGSEGV (terbukti di lkvm: init exit 0xb).
  */
 #ifndef vdso_offset_sigtramp
-#define vdso_offset_sigtramp 0x05ec
+#error "vdso_offset_sigtramp tidak ter-generate: periksa include/generated/vdso-offsets.h"
 #endif
 #ifdef CONFIG_COMPAT_VDSO
 #include <generated/vdso32-offsets.h>

@@ -79,13 +79,13 @@ jobs:
           make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- CC=clang-12 LLVM_IAS=1 \
             LD=ld.lld-12 AR=llvm-ar-12 NM=aarch64-linux-gnu-nm STRIP=llvm-strip-12 \
             OBJCOPY=llvm-objcopy-12 OBJDUMP=llvm-objdump-12 READELF=llvm-readelf-12 \
-            -j1 arch/arm64/kernel/vdso/vdso.so.dbg > build_vdso.log 2>&1
+            -j1 vdso_prepare > build_vdso.log 2>&1
           RC=$?
           echo "VDSO_RC=$RC"
           tail -20 build_vdso.log
           echo "--- vdso-offsets.h ---"
           cat include/generated/vdso-offsets.h 2>&1 || true
-          if [ ! -s include/generated/vdso-offsets.h ]; then echo "FATAL: header vdso tidak ter-generate"; exit 1; fi
+          if ! grep -q "vdso_offset_sigtramp" include/generated/vdso-offsets.h 2>/dev/null; then echo "FATAL: header vdso tidak ter-generate"; exit 1; fi
 
       - name: Build Image (kernel 5.4.210 sig-off, KVM kept)
         run: |
@@ -102,7 +102,12 @@ jobs:
           ls -la arch/arm64/boot/Image vmlinux Module.symvers 2>&1 || true
           if [ ! -f arch/arm64/boot/Image ]; then echo "FATAL: no Image (RC=$RC)"; echo "=== SEMUA ERROR ==="; grep -nE -A4 -B1 'error:|fatal error|undefined reference|Error [0-9]+' build_img.log | head -200; echo "=== TAIL ==="; tail -40 build_img.log; exit 1; fi
           echo "=== verifikasi vdso ==="
-          aarch64-linux-gnu-nm arch/arm64/kernel/vdso/vdso.so.dbg 2>/dev/null | grep -i 'VDSO_sigtramp' || echo "WARN: VDSO_sigtramp tidak di vdso.so.dbg (pakai fallback asm/vdso.h)"
+          # offset sigtramp di header WAJIB sama dengan vDSO yang ikut di Image ini;
+          # beda = setiap return dari signal handler SIGSEGV (bug 0x5ec vs 0x694).
+          WANT=$(aarch64-linux-gnu-nm arch/arm64/kernel/vdso/vdso.so.dbg | awk '$3=="VDSO_sigtramp"{print $1}' | sed 's/^0*//')
+          GOT=$(awk '$2=="vdso_offset_sigtramp"{print $3}' include/generated/vdso-offsets.h | sed 's/^0x0*//')
+          echo "VDSO_sigtramp nm=0x$WANT header=0x$GOT"
+          if [ -z "$WANT" ] || [ "$WANT" != "$GOT" ]; then echo "FATAL: vdso_offset_sigtramp tidak cocok dengan vdso.so.dbg"; exit 1; fi
           echo "--- vdso-offsets.h setelah build ---"
           cat include/generated/vdso-offsets.h 2>&1 || true
 
