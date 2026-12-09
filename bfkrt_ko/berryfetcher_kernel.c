@@ -103,6 +103,7 @@ static int __init bfkrt_init(void)
 		unregister_kprobe(&kln_kp);
 	} else {
 		pr_info("berryfetcher: kallsyms_lookup_name tidak terjangkau (%d)\n", ret);
+	}
 
 	if (!proc_create_single(BFKRT_PROC_INFO, 0444, NULL, info_show)) {
 		pr_err("berryfetcher: gagal buat /proc/%s\n", BFKRT_PROC_INFO);

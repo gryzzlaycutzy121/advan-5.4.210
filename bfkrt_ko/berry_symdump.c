@@ -201,6 +201,7 @@ static int __init bfkrt_init(void)
 		unregister_kprobe(&kln_kp);
 	} else {
 		pr_info("symdump: kallsyms_lookup_name tidak terjangkau (%d)\n", ret);
+	}
 	if (!bf_kln)
 		return -ENOSYS;
 
